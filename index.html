@@ -10,9 +10,9 @@
 <meta name="claude:search" content="برنامه دخل و خرج شخصی با تاریخ شمسی و ساعت. ثبت درآمد و هزینه، دسته‌بندی، بودجه و گزارش ماهانه. Persian income and expense tracker with monthly report.">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
-:root{box-sizing:border-box;color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#122a27;--mute:#5c716d;--line:#d3dfdb;--in:#0b7a53;--out:#b8324f;--acc:#14524a;--on:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c1a;--card:#172927;--ink:#e6f0ed;--mute:#93aaa5;--line:#2a423e;--in:#4fd19f;--out:#ff8199;--acc:#8fd8c8;--on:#0f1c1a}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c1a;--card:#172927;--ink:#e6f0ed;--mute:#93aaa5;--line:#2a423e;--in:#4fd19f;--out:#ff8199;--acc:#8fd8c8;--on:#0f1c1a}
+:root{box-sizing:border-box;color-scheme:light;--bg:#e3f2fd;--card:#fff;--ink:#12283d;--mute:#54697d;--line:#c5ddf0;--in:#0b7a53;--out:#b8324f;--acc:#90caf9;--on:#0d2a45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a24;--card:#172635;--ink:#e6f0f8;--mute:#93a9bd;--line:#2a4054;--in:#4fd19f;--out:#ff8199;--acc:#90caf9;--on:#0f1a24}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a24;--card:#172635;--ink:#e6f0f8;--mute:#93a9bd;--line:#2a4054;--in:#4fd19f;--out:#ff8199;--acc:#90caf9;--on:#0f1a24}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,Tahoma,sans-serif}
 main{max-width:560px;margin:auto;padding:16px}
@@ -88,7 +88,8 @@ const dstr=ts=>{const j=jal(new Date(ts));return j.y+'/'+pad(j.m)+'/'+pad(j.d)};
 const tstr=ts=>{const x=new Date(ts);return pad(x.getHours())+':'+pad(x.getMinutes())};
 const fa=s=>s.replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]);
 
-const CARDS=['ملت','بلو','سپه'];
+const CARDS=['ملت','بلو','سپه','سایر'];
+const cardName=c=>c==='سایر'?'سایر کارت‌ها':'کارت '+c;
 let settings={},items={},budget=0,type='out',edit=null,store=null,auto=true;
 let {y,m}=jal(new Date());
 
@@ -102,7 +103,7 @@ function render(){
 const all=Object.entries(items).map(([id,v])=>({id,...v,j:jal(new Date(v.ts))}));
 const of=(yy,mm)=>all.filter(x=>x.j.y===yy&&x.j.m===mm);
 const sum=(a,t)=>a.filter(x=>x.type===t).reduce((s,x)=>s+x.amt,0);
-let total=0;$('cards').replaceChildren(...CARDS.map(c=>{const base=(settings.cards||{})[c],row=el('div','','row'),v=base===undefined?null:base+net(c);if(v!==null)total+=v;row.style.justifyContent='space-between';row.append(el('span','کارت '+c),el('b',v===null?'ثبت نشده':fmt(v),v<0?'out':''));return row}));
+let total=0;$('cards').replaceChildren(...CARDS.map(c=>{const base=(settings.cards||{})[c],row=el('div','','row'),v=base===undefined?null:base+net(c);if(v!==null)total+=v;row.style.justifyContent='space-between';row.append(el('span',cardName(c)),el('b',v===null?'ثبت نشده':fmt(v),v<0?'out':''));return row}));
 $('total').textContent='جمع کارت‌ها: '+fmt(total);
 const cur=of(y,m).sort((a,b)=>b.ts-a.ts),i=sum(cur,'in'),o=sum(cur,'out');
 $('month').textContent=MONTHS[m-1]+' '+fa(String(y));
@@ -122,7 +123,7 @@ $('days').replaceChildren(...days.map((v,k)=>{const b=el('i','');b.style.height=
 $('dayInfo').textContent=o?'بیشترین هزینه یک روز: '+fmt(max)+' تومان. برای دیدن هر روز، ستون آن را لمس کنید.':'';
 const q=$('q').value.trim();
 const rows=cur.filter(x=>(x.cat+' '+x.note).includes(q)).map(x=>{const li=el('li',''),d=el('div',''),ed=el('button','ویرایش'),del=el('button','حذف');
-d.append(el('b',x.cat+(x.note?'، '+x.note:'')),el('small',(x.card?'کارت '+x.card+'، ':'بدون کارت، ')+fa(dstr(x.ts))+' ساعت '+fa(tstr(x.ts))));
+d.append(el('b',x.cat+(x.note?'، '+x.note:'')),el('small',(x.card?cardName(x.card)+'، ':'بدون کارت، ')+fa(dstr(x.ts))+' ساعت '+fa(tstr(x.ts))));
 ed.onclick=()=>{edit=x.id;auto=false;setType(x.type);$('cat').value=x.cat;$('card').value=x.card||'';$('amt').value=x.amt;$('note').value=x.note;$('d').value=dstr(x.ts);$('t').value=tstr(x.ts);$('save').textContent='ذخیره تغییر';$('cancel').hidden=false;$('f').scrollIntoView()};
 del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}put(x.id,null)};
 li.append(d,el('b',(x.type==='in'?'+':'−')+fmt(x.amt),x.type),ed,del);return li});
@@ -175,10 +176,10 @@ $('prev').onclick=()=>{if(--m<1){m=12;y--}render()};
 $('next').onclick=()=>{if(++m>12){m=1;y++}render()};
 $('q').oninput=render;
 $('budSave').onclick=()=>{const v=num($('bud').value)||0;put('settings',{...settings,budget:v})};
-$('card').replaceChildren(new Option('کارت',''),...CARDS.map(c=>new Option('کارت '+c,c)));
-$('setCard').replaceChildren(...CARDS.map(c=>new Option(c)));
+$('card').replaceChildren(new Option('کارت',''),...CARDS.map(c=>new Option(cardName(c),c)));
+$('setCard').replaceChildren(...CARDS.map(c=>new Option(cardName(c),c)));
 $('setSave').onclick=async()=>{const raw=$('setBal').value.trim(),v=num(raw),c=$('setCard').value;if(!raw||!Number.isFinite(v))return $('status').textContent='موجودی را به عدد وارد کنید.';
-if(await put('settings',{...settings,cards:{...settings.cards,[c]:v-net(c)}})){$('setBal').value='';$('status').textContent='موجودی کارت '+c+' ثبت شد.'}};
+if(await put('settings',{...settings,cards:{...settings.cards,[c]:v-net(c)}})){$('setBal').value='';$('status').textContent='موجودی '+cardName(c)+' ثبت شد.'}};
 $('bk').onclick=async()=>{const t=localStorage.getItem('dk')||'{}';$('bkBox').value=t;try{await navigator.clipboard.writeText(t);$('status').textContent='پشتیبان کپی شد. آن را در Notes بچسبانید.'}catch(e){$('bkBox').select()}};
 $('rs').onclick=()=>{if($('rs').textContent==='بازیابی'){$('rs').textContent='جایگزین شود؟';return}$('rs').textContent='بازیابی';
 try{const d=JSON.parse($('bkBox').value);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;localStorage.setItem('dk',JSON.stringify(d));location.reload()}catch(e){$('status').textContent='متن پشتیبان درست نیست.'}};
