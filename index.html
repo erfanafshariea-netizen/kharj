@@ -38,13 +38,13 @@ input,select,textarea{font-size:16px}
 <h1>دخل و خرج من</h1>
 <small id="status">در حال بارگذاری…</small>
 
-<section><h2>موجودی کارت‌ها (تومان)</h2><div id="cards"></div><div class="row"><b id="total"></b></div>
+<section><h2>موجودی کارت‌ها (ریال)</h2><div id="cards"></div><div class="row"><b id="total"></b></div>
 <div class="row"><select id="setCard" aria-label="کارت"></select><input id="setBal" inputmode="numeric" placeholder="موجودی الان" aria-label="موجودی الان"><button type="button" id="setSave" disabled>ثبت</button></div></section>
 
 <form id="f">
 <div class="row" style="margin:0"><button type="button" id="tOut" style="flex:1">هزینه</button><button type="button" id="tIn" style="flex:1">درآمد</button></div>
 <div class="row"><select id="card" aria-label="کارت"></select></div>
-<div class="row"><input id="amt" inputmode="numeric" placeholder="مبلغ (تومان)" aria-label="مبلغ"></div>
+<div class="row"><input id="amt" inputmode="numeric" placeholder="مبلغ (ریال)" aria-label="مبلغ"></div>
 <div class="row"><select id="cat" aria-label="دسته"></select><input id="note" placeholder="توضیحات" aria-label="توضیحات"></div>
 <div class="row"><input id="d" inputmode="numeric" aria-label="تاریخ شمسی" placeholder="۱۴۰۵/۱۰/۰۲" dir="ltr"><input id="t" type="time" aria-label="ساعت"></div>
 <div class="row"><button class="main" id="save" style="flex:1" disabled>ثبت</button><button type="button" id="cancel" hidden>انصراف</button></div>
@@ -53,7 +53,7 @@ input,select,textarea{font-size:16px}
 
 <section>
 <div class="row" style="margin:0"><button id="prev">ماه قبل</button><b id="month"></b><button id="next">ماه بعد</button></div>
-<small style="text-align:center">مانده ماه (تومان)</small><div class="big" id="bal"></div>
+<small style="text-align:center">مانده ماه (ریال)</small><div class="big" id="bal"></div>
 <div class="row"><b class="in" id="sIn"></b><b class="out" id="sOut"></b></div>
 <small id="cmp"></small>
 <div class="row"><input id="bud" inputmode="numeric" placeholder="بودجه ماهانه هزینه" aria-label="بودجه"><button id="budSave" disabled>ذخیره</button></div>
@@ -93,6 +93,13 @@ const cardName=c=>c==='سایر'?'سایر کارت‌ها':'کارت '+c;
 let settings={},items={},budget=0,type='out',edit=null,store=null,auto=true;
 let {y,m}=jal(new Date());
 
+const group=v=>{v=en(String(v));const d=v.replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'٬');return (v.trim()[0]==='-'?'-':'')+fa(d)};
+function liveGroup(e){const i=e.target,digits=en(i.value.slice(0,i.selectionStart)).replace(/\D/g,'').length;i.value=group(i.value);
+let p=0,k=0;while(p<i.value.length&&k<digits)if(/[۰-۹]/.test(i.value[p++]))k++;i.setSelectionRange(p,p)}
+function toRial(all){const s=all.settings||{};if(s.unit==='rial')return all;const out={};
+for(const[id,v]of Object.entries(all))if(id!=='settings')out[id]={...v,amt:v.amt*10};
+const cards={};for(const[c,v]of Object.entries(s.cards||{}))cards[c]=v*10;
+out.settings={...s,unit:'rial',budget:(s.budget||0)*10,cards};return out}
 function setType(t){type=t;$('tOut').className=t==='out'?'on':'';$('tIn').className=t==='in'?'on':'';
 $('cat').replaceChildren(...CATS[t].map(c=>new Option(c)));$('card').options[0].text=t==='in'?'واریز به کدام کارت؟':'خرج از کدام کارت؟'}
 const net=c=>Object.values(items).filter(x=>x.card===c).reduce((s,x)=>s+(x.type==='in'?x.amt:-x.amt),0);
@@ -110,8 +117,8 @@ $('month').textContent=MONTHS[m-1]+' '+fa(String(y));
 $('bal').textContent=fmt(i-o);$('bal').className='big '+(i<o?'out':'in');
 $('sIn').textContent='درآمد: '+fmt(i);$('sOut').textContent='هزینه: '+fmt(o);
 const po=sum(of(m===1?y-1:y,m===1?12:m-1),'out');
-$('cmp').textContent=po?'هزینه نسبت به ماه قبل: '+fmt(Math.abs(o-po))+' تومان '+(o>po?'بیشتر':'کمتر'):'';
-$('budInfo').textContent=budget?(o>budget?'از بودجه گذشته‌اید: '+fmt(o-budget):'باقی‌مانده بودجه: '+fmt(budget-o))+' تومان':'';
+$('cmp').textContent=po?'هزینه نسبت به ماه قبل: '+fmt(Math.abs(o-po))+' ریال '+(o>po?'بیشتر':'کمتر'):'';
+$('budInfo').textContent=budget?(o>budget?'از بودجه گذشته‌اید: '+fmt(o-budget):'باقی‌مانده بودجه: '+fmt(budget-o))+' ریال':'';
 $('budBar').style.width=budget?Math.min(100,o/budget*100)+'%':'0';
 const by={};cur.filter(x=>x.type==='out').forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
 $('cats').replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const d=el('div',''),b=el('div','','bar'),f=el('i','');f.style.width=v/o*100+'%';b.append(f);d.append(el('small',c+': '+fmt(v)+' ('+fmt(Math.round(v/o*100))+'٪)'),b);return d}));
@@ -119,17 +126,17 @@ if(!o)$('cats').append(el('small','هنوز هزینه‌ای در این ماه
 const days=Array(m<=6?31:30).fill(0);if(m===12&&!greg(y,12,30))days.pop();
 cur.filter(x=>x.type==='out').forEach(x=>days[x.j.d-1]+=x.amt);
 const max=Math.max(...days,1);
-$('days').replaceChildren(...days.map((v,k)=>{const b=el('i','');b.style.height=v/max*100+'%';b.onclick=()=>$('dayInfo').textContent=fmt(k+1)+' '+MONTHS[m-1]+': '+fmt(v)+' تومان';return b}));
-$('dayInfo').textContent=o?'بیشترین هزینه یک روز: '+fmt(max)+' تومان. برای دیدن هر روز، ستون آن را لمس کنید.':'';
+$('days').replaceChildren(...days.map((v,k)=>{const b=el('i','');b.style.height=v/max*100+'%';b.onclick=()=>$('dayInfo').textContent=fmt(k+1)+' '+MONTHS[m-1]+': '+fmt(v)+' ریال';return b}));
+$('dayInfo').textContent=o?'بیشترین هزینه یک روز: '+fmt(max)+' ریال. برای دیدن هر روز، ستون آن را لمس کنید.':'';
 const q=$('q').value.trim();
 const rows=cur.filter(x=>(x.cat+' '+x.note).includes(q)).map(x=>{const li=el('li',''),d=el('div',''),ed=el('button','ویرایش'),del=el('button','حذف');
 d.append(el('b',x.cat+(x.note?'، '+x.note:'')),el('small',(x.card?cardName(x.card)+'، ':'بدون کارت، ')+fa(dstr(x.ts))+' ساعت '+fa(tstr(x.ts))));
-ed.onclick=()=>{edit=x.id;auto=false;setType(x.type);$('cat').value=x.cat;$('card').value=x.card||'';$('amt').value=x.amt;$('note').value=x.note;$('d').value=dstr(x.ts);$('t').value=tstr(x.ts);$('save').textContent='ذخیره تغییر';$('cancel').hidden=false;$('f').scrollIntoView()};
+ed.onclick=()=>{edit=x.id;auto=false;setType(x.type);$('cat').value=x.cat;$('card').value=x.card||'';$('amt').value=group(x.amt);$('note').value=x.note;$('d').value=dstr(x.ts);$('t').value=tstr(x.ts);$('save').textContent='ذخیره تغییر';$('cancel').hidden=false;$('f').scrollIntoView()};
 del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}put(x.id,null)};
 li.append(d,el('b',(x.type==='in'?'+':'−')+fmt(x.amt),x.type),ed,del);return li});
 $('list').replaceChildren(...rows);
 if(!rows.length)$('list').append(el('li',q?'چیزی پیدا نشد.':'اولین تراکنش را از فرم بالا ثبت کنید.'));
-$('copy').onclick=async()=>{const text=['تاریخ\tساعت\tکارت\tنوع\tدسته\tتوضیحات\tمبلغ',...cur.map(x=>[dstr(x.ts),tstr(x.ts),x.card||'',x.type==='in'?'درآمد':'هزینه',x.cat,x.note.replace(/^[=+\-@]/,"'$&"),x.amt].join('\t'))].join('\n');
+$('copy').onclick=async()=>{const text=['تاریخ\tساعت\tکارت\tنوع\tدسته\tتوضیحات\tمبلغ (ریال)',...cur.map(x=>[dstr(x.ts),tstr(x.ts),x.card||'',x.type==='in'?'درآمد':'هزینه',x.cat,x.note.replace(/^[=+\-@]/,"'$&"),x.amt].join('\t'))].join('\n');
 try{await navigator.clipboard.writeText(text);$('copy').textContent='کپی شد'}catch(e){$('copyBox').hidden=false;$('copyBox').value=text;$('copyBox').select()}};
 }
 
@@ -137,12 +144,13 @@ async function put(id,val){
 try{await store(id,val);$('msg').textContent=val?'ذخیره شد':'حذف شد';return true}
 catch(e){$('msg').textContent='ذخیره نشد. اینترنت را بررسی کنید و دوباره بزنید.';return false}
 }
-function apply(all){settings=all.settings||{};budget=settings.budget||0;items={...all};delete items.settings;if(document.activeElement!==$('bud'))$('bud').value=budget||'';render()}
+function apply(all){settings=all.settings||{};budget=settings.budget||0;items={...all};delete items.settings;if(document.activeElement!==$('bud'))$('bud').value=budget?group(budget):'';render()}
 function ready(text){$('status').textContent=text;$('save').disabled=$('budSave').disabled=$('setSave').disabled=false}
 
 function local(){
 let all={};try{all=JSON.parse(localStorage.getItem('dk')||'{}')}catch(e){}
 store=async(id,v)=>{const next={...all};v?next[id]=v:delete next[id];localStorage.setItem('dk',JSON.stringify(next));all=next;apply(all)};
+if((all.settings||{}).unit!=='rial'){const next=toRial(all);try{localStorage.setItem('dk',JSON.stringify(next));all=next}catch(e){$('status').textContent='تبدیل به ریال انجام نشد.';return}}
 ready('اطلاعات فقط روی همین دستگاه ذخیره می‌شود.');apply(all);
 }
 async function init(){
@@ -175,6 +183,7 @@ $('cancel').onclick=reset;
 $('prev').onclick=()=>{if(--m<1){m=12;y--}render()};
 $('next').onclick=()=>{if(++m>12){m=1;y++}render()};
 $('q').oninput=render;
+['amt','setBal','bud'].forEach(id=>$(id).addEventListener('input',liveGroup));
 $('budSave').onclick=()=>{const v=num($('bud').value)||0;put('settings',{...settings,budget:v})};
 $('card').replaceChildren(new Option('کارت',''),...CARDS.map(c=>new Option(cardName(c),c)));
 $('setCard').replaceChildren(...CARDS.map(c=>new Option(cardName(c),c)));
