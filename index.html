@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>دخل و خرج من</title>
+<title>حسابداری عرفان</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="دخل و خرج">
+<meta name="apple-mobile-web-app-title" content="حسابداری عرفان">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="claude:search" content="برنامه دخل و خرج شخصی با تاریخ شمسی و ساعت. ثبت درآمد و هزینه، دسته‌بندی، بودجه و گزارش ماهانه. Persian income and expense tracker with monthly report.">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;800&display=swap" rel="stylesheet">
@@ -31,17 +31,49 @@ small{color:var(--mute);display:block}
 li{display:flex;gap:8px;border-top:1px solid var(--line);padding:8px 0;align-items:center}li>div{flex:1;min-width:0;overflow-wrap:anywhere}
 ul{list-style:none;padding:0;margin:8px 0 0}li button{padding:2px 8px;font-size:.8rem}
 input,select,textarea{font-size:16px}
+
+/* ظاهر موبایل */
+:root{--bg:#eef3fb;--ink:#0b1f3a;--line:#dbe5f4;--acc:#1d5fd1;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#08111f;--card:#111f34;--ink:#eaf1fc;--line:#22375a;--acc:#90caf9;--on:#08111f}}
+:root[data-theme=dark]{--bg:#08111f;--card:#111f34;--ink:#eaf1fc;--line:#22375a;--acc:#90caf9;--on:#08111f}
+[hidden]{display:none!important}
+main{max-width:480px;padding:0 14px 110px}
+header{background:linear-gradient(150deg,#0b1f3a,#1d5fd1);color:#fff;margin:0 -14px;padding:20px 20px 46px;border-radius:0 0 28px 28px}
+header h1{font-size:1.45rem;font-weight:800}header small{color:#cfe0fb}
+header+section,header+[data-tab][hidden]+*{position:relative}
+section,form{border:0;border-radius:20px;padding:16px;box-shadow:0 6px 20px -12px #0b1f3a55}
+input,select,button{min-height:46px;border-radius:13px}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid #5b9bff;outline-offset:2px}
+.row>button,li button{flex-shrink:0;white-space:nowrap}
+#dList li>div{flex-basis:100%}#dList li>b{flex:1}#df{box-shadow:none}
+.main,.on{background:var(--acc);color:var(--on)}
+.wallet{margin-top:-30px;position:relative}
+#cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+#cards .row{flex:0 0 72%;height:118px;margin:0;padding:14px 16px;flex-direction:column;align-items:flex-start;justify-content:space-between!important;border-radius:18px;color:#fff;scroll-snap-align:start;background:linear-gradient(135deg,#c8234a,#6d0f2c)}
+#cards .row:nth-child(2){background:linear-gradient(135deg,#1f7ae0,#0a3a82)}
+#cards .row:nth-child(3){background:linear-gradient(135deg,#0f8f6c,#064534)}
+#cards .row:nth-child(4){background:linear-gradient(135deg,#55637a,#232c3d)}
+#cards .row b{color:#fff;font-size:1.4rem}
+.hero .big{font-size:2.3rem}.hero .row>b,#rIn,#rOut,#dOwe,#dLent{background:var(--bg);border-radius:12px;padding:8px}
+.hero #prev,.hero #next,.hero #month{background:none}
+#days i{border-radius:4px 4px 0 0;background:var(--acc)}
+li{flex-wrap:wrap}li button{min-height:36px;padding:2px 12px;border-radius:10px}
+#tOut.on{background:#b8324f;color:#fff}#tIn.on{background:#0b7a53;color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:flex;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px -12px #0b1f3a66;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;padding:4px;font-size:.75rem}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{background:var(--acc);color:var(--on)}
 </style>
 </head>
 <body>
 <main>
-<h1>دخل و خرج من</h1>
-<small id="status">در حال بارگذاری…</small>
+<header><h1>حسابداری عرفان</h1><small id="status">در حال بارگذاری…</small></header>
 
-<section><h2>موجودی کارت‌ها (ریال)</h2><div id="cards"></div><div class="row"><b id="total"></b></div>
+<section data-tab="home" class="wallet"><h2>موجودی کارت‌ها (ریال)</h2><div id="cards"></div><div class="row"><b id="total"></b></div>
 <div class="row"><select id="setCard" aria-label="کارت"></select><input id="setBal" inputmode="numeric" placeholder="موجودی الان" aria-label="موجودی الان"><button type="button" id="setSave" disabled>ثبت</button></div></section>
 
-<form id="f">
+<form id="f" data-tab="add">
 <div class="row" style="margin:0"><button type="button" id="tOut" style="flex:1">هزینه</button><button type="button" id="tIn" style="flex:1">درآمد</button></div>
 <div class="row"><select id="card" aria-label="کارت"></select></div>
 <div class="row"><input id="amt" inputmode="numeric" placeholder="مبلغ (ریال)" aria-label="مبلغ"></div>
@@ -51,20 +83,20 @@ input,select,textarea{font-size:16px}
 <small id="msg" role="status"></small>
 </form>
 
-<section><h2>طلبکار و بدهکار</h2>
+<section data-tab="debt"><h2>طلبکار و بدهکار</h2>
 <form id="df" style="border:0;padding:0;margin:0;background:none">
 <div class="row" style="margin:0"><select id="dDir" aria-label="نوع"><option value="owe">قرض گرفتم (بدهکارم)</option><option value="lent">قرض دادم (طلبکارم)</option></select></div>
-<div class="row"><input id="dWho" placeholder="از کی / به کی؟ مثلاً مادرم" aria-label="نام شخص"><input id="dBank" list="banks" placeholder="کدام بانک؟" aria-label="بانک"><datalist id="banks"></datalist></div>
+<div class="row"><input id="dWho" placeholder="از کی / به کی؟ مثلاً مادرم" aria-label="نام شخص"><select id="dBank" aria-label="بانک"></select></div>
 <div class="row"><input id="dAmt" inputmode="numeric" placeholder="مبلغ (ریال)" aria-label="مبلغ قرض"><input id="dDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۰/۰۴" aria-label="تاریخ قرض"></div>
 <div class="row"><input id="dNote" placeholder="توضیحات" aria-label="توضیحات قرض"></div>
 <label class="row"><input type="checkbox" id="dApply" checked style="width:auto">در موجودی کارت حساب شود</label>
-<div class="row"><button class="main" id="dSave" style="flex:1" disabled>ثبت قرض</button></div>
+<div class="row"><button class="main" id="dSave" style="flex:1" disabled>ثبت قرض</button><button type="button" id="dCancel" hidden>انصراف</button></div>
 <small id="dMsg" role="status"></small>
 </form>
 <div class="row"><b class="out" id="dOwe"></b><b class="in" id="dLent"></b></div>
 <ul id="dList"></ul></section>
 
-<section>
+<section data-tab="home" class="hero">
 <div class="row" style="margin:0"><button id="prev">ماه قبل</button><b id="month"></b><button id="next">ماه بعد</button></div>
 <small style="text-align:center">مانده ماه (ریال)</small><div class="big" id="bal"></div>
 <div class="row"><b class="in" id="sIn"></b><b class="out" id="sOut"></b></div>
@@ -73,7 +105,7 @@ input,select,textarea{font-size:16px}
 <small id="budInfo"></small><div class="bar"><i id="budBar"></i></div>
 </section>
 
-<section><h2>گزارش سال مالی</h2>
+<section data-tab="report"><h2>گزارش سال مالی</h2>
 <div class="row" style="margin:0"><span>شروع سال مالی:</span><select id="fyD" aria-label="روز شروع سال مالی"></select><select id="fyM" aria-label="ماه شروع سال مالی"></select></div>
 <small>از تاریخ</small><div class="row" style="margin:0"><input id="rFrom" dir="ltr" inputmode="numeric" aria-label="از تاریخ"></div>
 <small>تا تاریخ</small><div class="row" style="margin:0"><input id="rTo" dir="ltr" inputmode="numeric" aria-label="تا تاریخ"></div>
@@ -82,18 +114,19 @@ input,select,textarea{font-size:16px}
 <div class="big" id="rBal"></div>
 <div id="rBody"></div></section>
 
-<section><h2>هزینه‌ها بر اساس دسته</h2><div id="cats"></div></section>
-<section><h2>هزینه روزانه</h2><div id="days"></div><small id="dayInfo"></small></section>
+<section data-tab="home"><h2>هزینه‌ها بر اساس دسته</h2><div id="cats"></div></section>
+<section data-tab="home"><h2>هزینه روزانه</h2><div id="days"></div><small id="dayInfo"></small></section>
 
-<section><h2>تراکنش‌های ماه</h2>
+<section data-tab="home"><h2>تراکنش‌های ماه</h2>
 <input id="q" placeholder="جست‌وجو در توضیحات و دسته" aria-label="جست‌وجو">
 <ul id="list"></ul>
 <div class="row"><button id="copy">کپی گزارش ماه (برای اکسل)</button></div>
 <textarea id="copyBox" hidden rows="5" style="width:100%"></textarea>
 </section>
-<section><h2>پشتیبان</h2><div class="row"><button id="bk">گرفتن پشتیبان</button><button id="rs">بازیابی</button></div>
+<section data-tab="report"><h2>پشتیبان</h2><div class="row"><button id="bk">گرفتن پشتیبان</button><button id="rs">بازیابی</button></div>
 <textarea id="bkBox" rows="4" style="width:100%" placeholder="برای بازیابی، متن پشتیبان را اینجا بچسبانید و دکمه بازیابی را بزنید" aria-label="متن پشتیبان"></textarea></section>
 </main>
+<nav><button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>خانه</span></button><button type="button" data-go="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>ثبت</span></button><button type="button" data-go="debt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span>قرض‌ها</span></button><button type="button" data-go="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10M12 21V3M19 21v-7"/></svg><span>گزارش</span></button></nav>
 <script>
 const $=id=>document.getElementById(id);
 const CATS={out:['خوراک','خانه و اجاره','قبوض','رفت‌وآمد','خرید','درمان','تفریح','آموزش','قسط','سایر'],in:['حقوق','کار آزاد','فروش','سود','هدیه','سایر']};
@@ -110,6 +143,11 @@ const dstr=ts=>{const j=jal(new Date(ts));return j.y+'/'+pad(j.m)+'/'+pad(j.d)};
 const tstr=ts=>{const x=new Date(ts);return pad(x.getHours())+':'+pad(x.getMinutes())};
 const fa=s=>s.replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]);
 
+const BANKS=['ملت','بلو','سپه','ملی','صادرات','تجارت','رفاه','مسکن','کشاورزی','پاسارگاد','پارسیان','سامان','شهر','آینده','رسالت','مهر ایران','سایر','نقدی'];
+const bankSel=(sel,v)=>{const list=v&&!BANKS.includes(v)?[v,...BANKS]:BANKS;sel.replaceChildren(new Option('کدام بانک؟',''),...list.map(b=>new Option(b)));sel.value=v||''};
+function go(t){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!==t);document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===t));window.scrollTo(0,0)}
+let dEdit=null;
+function dReset(){dEdit=null;['dWho','dAmt','dNote'].forEach(i=>$(i).value='');$('dBank').value='';$('dDir').value='owe';$('dApply').checked=true;$('dDate').value=fa(dstr(Date.now()));$('dSave').textContent='ثبت قرض';$('dCancel').hidden=true}
 const CARDS=['ملت','بلو','سپه','سایر'];
 const cardName=c=>c==='سایر'?'سایر کارت‌ها':'کارت '+c;
 let debts={},settings={},items={},budget=0,type='out',edit=null,store=null,auto=true;
@@ -157,7 +195,7 @@ $('dayInfo').textContent=o?'بیشترین هزینه یک روز: '+fmt(max)+' 
 const q=$('q').value.trim();
 const rows=cur.filter(x=>(x.cat+' '+x.note).includes(q)).map(x=>{const li=el('li',''),d=el('div',''),ed=el('button','ویرایش'),del=el('button','حذف');
 d.append(el('b',x.cat+(x.note?'، '+x.note:'')),el('small',(x.card?cardName(x.card)+'، ':'بدون کارت، ')+fa(dstr(x.ts))+' ساعت '+fa(tstr(x.ts))));
-ed.onclick=()=>{edit=x.id;auto=false;setType(x.type);$('cat').value=x.cat;$('card').value=x.card||'';$('amt').value=group(x.amt);$('note').value=x.note;$('d').value=dstr(x.ts);$('t').value=tstr(x.ts);$('save').textContent='ذخیره تغییر';$('cancel').hidden=false;$('f').scrollIntoView()};
+ed.onclick=()=>{edit=x.id;auto=false;setType(x.type);$('cat').value=x.cat;$('card').value=x.card||'';$('amt').value=group(x.amt);$('note').value=x.note;$('d').value=dstr(x.ts);$('t').value=tstr(x.ts);$('save').textContent='ذخیره تغییر';$('cancel').hidden=false;go('add')};
 del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}put(x.id,null)};
 li.append(d,el('b',(x.type==='in'?'+':'−')+fmt(x.amt),x.type),ed,del);return li});
 $('list').replaceChildren(...rows);
@@ -177,12 +215,13 @@ d.append(el('b',(owe?'بدهکارم به ':'طلبکارم از ')+x.who),el('s
 for(const p of x.pays||[])d.append(el('small',(owe?'پس دادم ':'پس گرفتم ')+fmt(p.amt)+'، '+p.bank+'، '+fa(dstr(p.ts))));
 li.append(d,el('b',rest>0?'مانده '+fmt(rest):'تسویه شد',rest>0?(owe?'out':'in'):''));
 if(rest>0){const pay=el('button','تسویه / پرداخت');pay.onclick=()=>{pay.hidden=true;
-const box=el('div','','row'),amt=el('input',''),bank=el('input',''),ok=el('button','ثبت');box.style.flexBasis='100%';
-amt.inputMode='numeric';amt.value=group(rest);amt.oninput=liveGroup;amt.setAttribute('aria-label','مبلغ پرداخت');bank.value=x.bank;bank.setAttribute('list','banks');bank.setAttribute('aria-label','بانک');
+const box=el('div','','row'),amt=el('input',''),bank=el('select',''),ok=el('button','ثبت');box.style.flexBasis='100%';
+amt.inputMode='numeric';amt.value=group(rest);amt.oninput=liveGroup;amt.setAttribute('aria-label','مبلغ پرداخت');bankSel(bank,x.bank);bank.setAttribute('aria-label','بانک');
 ok.onclick=async()=>{const v=num(amt.value);if(!(v>0&&v<=rest)||!bank.value.trim())return $('dMsg').textContent='مبلغ (حداکثر برابر مانده) و بانک را وارد کنید.';
 ok.disabled=true;if(!await put(id,{...x,pays:[...(x.pays||[]),{amt:v,bank:bank.value.trim(),ts:Date.now()}]}))ok.disabled=false};
 box.append(amt,bank,ok);li.append(box)};li.append(pay)}
-const del=el('button','حذف');del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}put(id,null)};li.append(del);return li}));
+const ed=el('button','ویرایش');ed.onclick=()=>{dEdit=id;$('dDir').value=x.dir;$('dWho').value=x.who;bankSel($('dBank'),x.bank);$('dAmt').value=group(x.amt);$('dDate').value=fa(dstr(x.ts));$('dNote').value=x.note;$('dApply').checked=x.apply;$('dSave').textContent='ذخیره تغییر';$('dCancel').hidden=false;go('debt');$('df').scrollIntoView()};li.append(ed);
+const del=el('button','حذف');del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}if(dEdit===id)dReset();put(id,null)};li.append(del);return li}));
 if(!all.length)$('dList').append(el('li','هنوز قرضی ثبت نشده.'));
 }
 
@@ -274,7 +313,8 @@ if(await put('settings',{...settings,cards:{...settings.cards,[c]:v-net(c)}})){$
 $('bk').onclick=async()=>{const t=localStorage.getItem('dk')||'{}';$('bkBox').value=t;try{await navigator.clipboard.writeText(t);$('status').textContent='پشتیبان کپی شد. آن را در Notes بچسبانید.'}catch(e){$('bkBox').select()}};
 $('rs').onclick=()=>{if($('rs').textContent==='بازیابی'){$('rs').textContent='جایگزین شود؟';return}$('rs').textContent='بازیابی';
 try{const d=JSON.parse($('bkBox').value);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;localStorage.setItem('dk',JSON.stringify(d));location.reload()}catch(e){$('status').textContent='متن پشتیبان درست نیست.'}};
-$('banks').replaceChildren(...CARDS.filter(c=>c!=='سایر').map(c=>new Option(c)));
+bankSel($('dBank'));$('dCancel').onclick=dReset;
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));go('home');
 $('dAmt').addEventListener('input',liveGroup);
 $('dDate').value=fa(dstr(Date.now()));
 $('df').onsubmit=async e=>{e.preventDefault();
@@ -282,8 +322,10 @@ const who=$('dWho').value.trim(),bank=$('dBank').value.trim(),amt=num($('dAmt').
 if(!who||!bank)return say('نام شخص و بانک را وارد کنید.');
 if(!(amt>0))return say('مبلغ را به عدد وارد کنید.');
 if(ts===null)return say('تاریخ را مثل ۱۴۰۵/۱۰/۰۴ وارد کنید.');
+const old=dEdit&&debts[dEdit],pays=old?old.pays||[]:[];
+if(amt<pays.reduce((t,p)=>t+p.amt,0))return say('مبلغ نباید از پرداخت‌های ثبت‌شده کمتر باشد.');
 $('dSave').disabled=true;
-if(await put('d'+Date.now()+Math.random().toString(36).slice(2,6),{kind:'debt',dir:$('dDir').value,who,bank,amt,ts,note:$('dNote').value.trim(),apply:$('dApply').checked,pays:[]})){['dWho','dBank','dAmt','dNote'].forEach(i=>$(i).value='');say('ثبت شد.')}
+if(await put(dEdit||'d'+Date.now()+Math.random().toString(36).slice(2,6),{kind:'debt',dir:$('dDir').value,who,bank,amt,ts,note:$('dNote').value.trim(),apply:$('dApply').checked,pays})){const was=dEdit;dReset();say(was?'تغییر ذخیره شد.':'ثبت شد.')}
 $('dSave').disabled=false};
 $('fyM').replaceChildren(...MONTHS.map((n,k)=>new Option(n,k+1)));
 $('fyD').replaceChildren(...Array.from({length:31},(_,k)=>new Option(fa(String(k+1)),k+1)));
