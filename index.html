@@ -64,9 +64,12 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:f
 nav button{flex:1;border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;padding:4px;font-size:.75rem}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{background:var(--acc);color:var(--on)}
+#lock{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,#0b1f3a,#1d5fd1);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock form{width:100%;max-width:320px;background:var(--card);color:var(--ink);text-align:center}
 </style>
 </head>
 <body>
+<div id="lock" hidden><form id="lf"><h2>حسابداری عرفان قفل است</h2><input id="lp" type="password" autocomplete="current-password" placeholder="رمز عبور" aria-label="رمز عبور"><div class="row"><button class="main" style="flex:1">باز کردن</button></div><small id="lm" role="alert"></small></form></div>
 <main>
 <header><h1>حسابداری عرفان</h1><small id="status">در حال بارگذاری…</small></header>
 
@@ -123,6 +126,12 @@ nav button.on{background:var(--acc);color:var(--on)}
 <div class="row"><button id="copy">کپی گزارش ماه (برای اکسل)</button></div>
 <textarea id="copyBox" hidden rows="5" style="width:100%"></textarea>
 </section>
+<section data-tab="report"><h2>رمز عبور</h2>
+<input id="p1" type="password" autocomplete="new-password" placeholder="رمز جدید (حداقل ۴ حرف یا عدد)" aria-label="رمز جدید">
+<div class="row"><input id="p2" type="password" autocomplete="new-password" placeholder="تکرار رمز جدید" aria-label="تکرار رمز"></div>
+<div class="row"><button type="button" id="pSave" class="main" style="flex:1">ذخیره رمز</button><button type="button" id="pOff">حذف رمز</button></div>
+<small id="pm" role="status"></small></section>
+
 <section data-tab="report"><h2>پشتیبان</h2><div class="row"><button id="bk">گرفتن پشتیبان</button><button id="rs">بازیابی</button></div>
 <textarea id="bkBox" rows="4" style="width:100%" placeholder="برای بازیابی، متن پشتیبان را اینجا بچسبانید و دکمه بازیابی را بزنید" aria-label="متن پشتیبان"></textarea></section>
 </main>
@@ -334,6 +343,15 @@ $('rFrom').addEventListener('input',()=>{rAuto=false;renderYear()});
 $('rTo').addEventListener('input',()=>{rAuto=false;renderYear()});
 $('rNow').onclick=()=>{rAuto=true;renderYear()};
 ['d','dDate','rFrom','rTo'].forEach(picker);
+const hash=t=>{let h=2166136261;const v='erfan:'+en(t);for(let r=0;r<2000;r++)for(let k=0;k<v.length;k++)h=Math.imul(h^v.charCodeAt(k),16777619);return String(h>>>0)};
+const pin=()=>{try{return localStorage.getItem('dkpin')}catch(e){return null}};
+function lock(){if(!pin())return;$('lock').hidden=false;document.querySelector('main').inert=document.querySelector('nav').inert=true;$('lp').value=$('lm').textContent=''}
+$('lf').onsubmit=e=>{e.preventDefault();if(hash($('lp').value)!==pin())return $('lm').textContent='رمز درست نیست.';$('lock').hidden=true;document.querySelector('main').inert=document.querySelector('nav').inert=false};
+$('pSave').onclick=()=>{const a=$('p1').value,say=t=>$('pm').textContent=t;if(a.length<4)return say('رمز باید حداقل ۴ حرف یا عدد باشد.');if(en(a)!==en($('p2').value))return say('دو رمز یکی نیستند.');
+try{localStorage.setItem('dkpin',hash(a));$('p1').value=$('p2').value='';say('رمز ذخیره شد.')}catch(e){say('رمز ذخیره نشد.')}};
+$('pOff').onclick=()=>{if(!pin())return $('pm').textContent='رمزی تعیین نشده است.';if($('pOff').textContent==='حذف رمز'){$('pOff').textContent='مطمئنید؟';setTimeout(()=>$('pOff').textContent='حذف رمز',3000);return}try{localStorage.removeItem('dkpin');$('pm').textContent='رمز حذف شد.'}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
+lock();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 setType('out');reset();render();init();
 </script>
