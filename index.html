@@ -141,6 +141,16 @@ nav button.on{background:var(--acc);color:var(--on)}
 <div class="row"><button type="button" id="pSave" class="main" style="flex:1">ذخیره رمز</button><button type="button" id="pOff">حذف رمز</button></div>
 <small id="pm" role="status"></small></section>
 
+<section data-tab="report"><h2>ذخیره‌ی خودکار ابری (گیت‌هاب)</h2>
+<input id="cRepo" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="نام مخزن خصوصی" aria-label="نام مخزن">
+<div class="row"><input id="cTok" type="password" dir="ltr" autocomplete="off" placeholder="توکن گیت‌هاب" aria-label="توکن"></div>
+<div class="row"><button type="button" id="cOn" class="main" style="flex:1">فعال‌سازی روی این گوشی</button></div>
+<small>روی گوشی جدید، رمز برنامه را هم وارد کنید و بازیابی را بزنید.</small>
+<div class="row"><input id="cPass" type="password" placeholder="رمز برنامه" aria-label="رمز برنامه برای بازیابی"></div>
+<div class="row"><button type="button" id="cGet" style="flex:1">بازیابی از ابر</button></div>
+<div class="row"><button type="button" id="cForce" style="flex:1">ابر را با اطلاعات این گوشی جایگزین کن</button></div>
+<small id="cm" role="status"></small></section>
+
 <section data-tab="report"><h2>پشتیبان</h2><div class="row"><button id="bk">گرفتن پشتیبان</button><button id="rs">بازیابی</button></div>
 <textarea id="bkBox" rows="4" style="width:100%" placeholder="برای بازیابی، متن پشتیبان را اینجا بچسبانید و دکمه بازیابی را بزنید" aria-label="متن پشتیبان"></textarea><input id="bp" type="password" placeholder="رمز این پشتیبان (اگر رمزنگاری‌شده است)" aria-label="رمز پشتیبان"><small id="bm" role="status"></small></section>
 </main>
@@ -341,6 +351,46 @@ catch(e){$('msg').textContent='ذخیره نشد. اینترنت را بررسی
 function apply(all){settings=all.settings||{};budget=settings.budget||0;items={};debts={};people={};for(const[id,v]of Object.entries(all))if(id!=='settings')(v.kind==='debt'?debts:v.kind==='person'?people:items)[id]=v;if(document.activeElement!==$('bud'))$('bud').value=budget?group(budget):'';render()}
 function ready(text){$('status').textContent=text;$('save').disabled=$('budSave').disabled=$('setSave').disabled=$('dSave').disabled=false}
 
+// ذخیره ابری: فقط متن رمزنگاری‌شده فرستاده می‌شود
+const say_=t=>$('cm').textContent=t;
+async function gh(c,path,opt={}){const r=await fetch('https://api.github.com'+path+(opt.method?'':'?t='+Date.now()),{...opt,cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}});
+if(r.status===404&&!opt.method)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+const file=c=>'/repos/'+c.owner+'/'+c.repo+'/contents/erfan-backup.json';
+let timer=null,sending=Promise.resolve();
+const later=c=>{clearTimeout(timer);timer=setTimeout(()=>sync(c),1500)};
+function sync(c,force){return sending=sending.then(async()=>{
+const body=get('dkenc');if(!body)return;
+const cur=await gh(c,file(c));
+if(cur&&!force&&cur.sha!==get('dksha'))return say_('نسخه‌ی ابر با این گوشی فرق دارد و بازنویسی نشد. «بازیابی» یا «جایگزین کن» را بزنید.');
+const res=await gh(c,file(c),{method:'PUT',body:JSON.stringify({message:'backup',content:btoa(body),...(cur?{sha:cur.sha}:{})})});
+localStorage.setItem('dksha',res.content.sha);
+if(get('dkenc')===body)localStorage.removeItem('dkdirty');
+say_('در ابر ذخیره شد، '+fa(dstr(Date.now())+' '+tstr(Date.now())));
+}).catch(()=>say_('ذخیره ابری انجام نشد. اینترنت و توکن را بررسی کنید. دفعه بعد دوباره تلاش می‌شود.'))}
+async function check(c){try{const cur=await gh(c,file(c));if(cur&&cur.sha!==get('dksha'))say_('نسخه‌ی تازه‌تری در ابر هست. برای گرفتنش «بازیابی از ابر» را بزنید.')}catch(e){}}
+async function connect(){
+const repo=$('cRepo').value.trim().split('/').pop(),token=$('cTok').value.trim(),saved=(data.settings||{}).cloud;
+if(!repo&&!token&&saved)return saved;
+if(!repo||!token)throw new Error('نام مخزن و توکن را وارد کنید.');
+const user=await gh({token},'/user'),info=user&&await gh({token},'/repos/'+user.login+'/'+repo);
+if(!info)throw new Error('مخزن پیدا نشد یا توکن به آن دسترسی ندارد.');
+if(!info.private)throw new Error('این مخزن عمومی است. یک مخزن Private بسازید.');
+return{owner:user.login,repo,token}}
+async function cloudAction(job){
+if(!isLocal)return say_('در این حالت ذخیره ابری در دسترس نیست.');
+if(!window.crypto||!crypto.subtle)return say_('برنامه باید از آدرس https باز شود.');
+say_('کمی صبر کنید…');
+try{await job()}catch(e){say_(/[آ-ی]/.test(e.message)?e.message:'انجام نشد. اینترنت، نام مخزن، توکن و رمز را بررسی کنید.')}}
+const needKey=()=>{if(!key)throw new Error('اول در بخش «رمز عبور» رمز بگذارید.')};
+const turnOn=force=>cloudAction(async()=>{needKey();const c=await connect();
+if(!force&&await gh(c,file(c))&&!get('dksha'))throw new Error('در ابر پشتیبان هست. «بازیابی از ابر» را بزنید.');
+await store('settings',{...data.settings,cloud:c});clearTimeout(timer);$('cTok').value='';await sync(c,force)});
+const pull=()=>cloudAction(async()=>{const c=await connect(),cur=await gh(c,file(c));
+if(!cur)throw new Error('در ابر پشتیبانی پیدا نشد.');
+const blob=await gh(c,'/repos/'+c.owner+'/'+c.repo+'/git/blobs/'+cur.sha),box=JSON.parse(atob(blob.content.replace(/\s/g,''))),sl=unb(box.s);
+const k=await derive($('cPass').value,sl);let all;try{all=await unseal(box,k)}catch(e){throw new Error('رمز برنامه درست نیست.')}
+await run(async()=>{clearTimeout(timer);key=k;salt=sl;localStorage.setItem('dksha',cur.sha);await write({...all,settings:{...all.settings,cloud:c}})});
+apply(data);$('cTok').value=$('cPass').value='';say_('اطلاعات از ابر برگشت.')});
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const b64=u=>{let t='';for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
 const unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -354,11 +404,13 @@ const unseal=async(box,k)=>JSON.parse(new TextDecoder().decode(await crypto.subt
 // همه نوشتن‌ها پشت سر هم انجام می‌شوند
 const run=job=>{const p=queue.then(job);queue=p.catch(()=>{});return p};
 async function write(next){
-if(key){localStorage.setItem('dkenc',await seal(next,key,salt));localStorage.removeItem('dk');localStorage.removeItem('dkpin')}
+if(key){localStorage.setItem('dkenc',await seal(next,key,salt));localStorage.removeItem('dk');localStorage.removeItem('dkpin');
+if(next.settings&&next.settings.cloud){localStorage.setItem('dkdirty','1');later(next.settings.cloud)}}
 else localStorage.setItem('dk',JSON.stringify(next));
 data=next}
 function open_(all){
 data=all;
+if(all.settings&&all.settings.cloud){if(get('dkdirty'))later(all.settings.cloud);else check(all.settings.cloud)}
 store=(id,v)=>run(async()=>{if(get('dkenc')&&!key)throw new Error('locked');const next={...data};v?next[id]=v:delete next[id];await write(next);apply(data)});
 ready(key?'اطلاعات رمزنگاری‌شده روی همین دستگاه است.':'اطلاعات فقط روی همین دستگاه ذخیره می‌شود.');apply(data);
 if((data.settings||{}).unit!=='rial')run(async()=>{await write(toRial(data));apply(data)}).catch(()=>$('status').textContent='تبدیل به ریال انجام نشد.');
@@ -406,6 +458,8 @@ $('card').replaceChildren(new Option('کارت',''),...CARDS.map(c=>new Option(c
 $('setCard').replaceChildren(...CARDS.map(c=>new Option(cardName(c),c)));
 $('setSave').onclick=async()=>{const raw=$('setBal').value.trim(),v=num(raw),c=$('setCard').value;if(!raw||!Number.isFinite(v))return $('status').textContent='موجودی را به عدد وارد کنید.';
 if(await put('settings',{...settings,cards:{...settings.cards,[c]:v-net(c)}})){$('setBal').value='';$('status').textContent='موجودی '+cardName(c)+' ثبت شد.'}};
+$('cOn').onclick=()=>turnOn(false);$('cGet').onclick=()=>{if($('cGet').textContent==='بازیابی از ابر'){$('cGet').textContent='اطلاعات این گوشی جایگزین شود؟';setTimeout(()=>$('cGet').textContent='بازیابی از ابر',4000);return}$('cGet').textContent='بازیابی از ابر';pull()};
+$('cForce').onclick=()=>{if($('cForce').textContent!=='مطمئنید؟'){const t=$('cForce').textContent;$('cForce').textContent='مطمئنید؟';setTimeout(()=>$('cForce').textContent=t,4000);return}$('cForce').textContent='ابر را با اطلاعات این گوشی جایگزین کن';turnOn(true)};
 $('mSave').onclick=saveMember;$('mCancel').onclick=mReset;
 bankSel($('dBank'));$('dCancel').onclick=dReset;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));go('home');
@@ -448,7 +502,7 @@ try{await run(async()=>{const sl=crypto.getRandomValues(new Uint8Array(16)),k=aw
 $('p1').value=$('p2').value=$('bkBox').value='';say('اطلاعات با رمز جدید رمزنگاری شد.');$('status').textContent='اطلاعات رمزنگاری‌شده روی همین دستگاه است.'}catch(err){say('رمزنگاری انجام نشد.')}};
 $('pOff').onclick=async()=>{const say=t=>$('pm').textContent=t;if(!key)return say('رمزی تعیین نشده است.');
 if($('pOff').textContent==='حذف رمز'){$('pOff').textContent='مطمئنید؟';setTimeout(()=>$('pOff').textContent='حذف رمز',3000);return}
-try{await run(async()=>{localStorage.setItem('dk',JSON.stringify(data));localStorage.removeItem('dkenc');key=null});say('رمز و رمزنگاری حذف شد.')}catch(err){say('انجام نشد.')}};
+try{await run(async()=>{if(data.settings){const{cloud,...rest}=data.settings;data={...data,settings:rest}}clearTimeout(timer);localStorage.removeItem('dkdirty');localStorage.removeItem('dksha');localStorage.setItem('dk',JSON.stringify(data));localStorage.removeItem('dkenc');key=null});say('رمز و رمزنگاری حذف شد.')}catch(err){say('انجام نشد.')}};
 $('bk').onclick=async()=>{await queue;const t=get('dkenc')||get('dk')||'{}';$('bkBox').value=t;try{await navigator.clipboard.writeText(t);$('status').textContent='پشتیبان کپی شد. آن را در Notes بچسبانید.'}catch(e){$('bkBox').select()}};
 $('rs').onclick=async()=>{if($('rs').textContent==='بازیابی'){$('rs').textContent='جایگزین شود؟';return}$('rs').textContent='بازیابی';
 const say=t=>$('bm').textContent=t;if(!isLocal)return say('در این حالت بازیابی در دسترس نیست.');
@@ -456,7 +510,7 @@ try{let d=JSON.parse($('bkBox').value);if(!d||typeof d!=='object'||Array.isArray
 if(d.enc){d=await unseal(d,await derive($('bp').value,unb(d.s)))}
 await run(()=>write(d));apply(data);$('bkBox').value=$('bp').value='';say('بازیابی شد.')}catch(e){say('متن پشتیبان یا رمز آن درست نیست.')}};
 // با خروج از برنامه قفل می‌شود و اطلاعات از حافظه پاک می‌شود
-document.addEventListener('visibilitychange',()=>{if(!document.hidden||!key)return;queue.then(()=>{key=null;data={};person=null;mReset();apply({});reset();dReset();['bkBox','bp','p1','p2','q','copyBox'].forEach(i=>$(i).value='');render();showLock(true)})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||!key)return;queue.then(()=>{key=null;data={};person=null;mReset();apply({});reset();dReset();['bkBox','bp','p1','p2','cTok','cPass','q','copyBox'].forEach(i=>$(i).value='');render();showLock(true)})});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 setType('out');reset();render();init();
 </script>
