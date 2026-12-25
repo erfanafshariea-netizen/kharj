@@ -100,6 +100,10 @@ nav button.on{background:var(--acc);color:var(--on)}
 </section>
 
 <section data-tab="debt"><h2>دفتر طرف حساب</h2>
+<div id="mBox"><input id="mName" placeholder="نام عضو جدید" aria-label="نام عضو">
+<div class="row"><input id="mPhone" inputmode="tel" placeholder="شماره تماس (اختیاری)" aria-label="شماره تماس"></div>
+<div class="row"><button type="button" id="mSave" class="main" style="flex:1">افزودن عضو</button><button type="button" id="mCancel" hidden>انصراف</button></div>
+<small id="mMsg" role="status"></small></div>
 <ul id="pList"></ul>
 <div id="pBook" hidden></div>
 <ul id="dList"></ul></section>
@@ -164,14 +168,14 @@ let dEdit=null;
 function dReset(){dEdit=null;['dWho','dAmt','dNote'].forEach(i=>$(i).value='');$('dBank').value='';$('dDir').value='owe';$('dApply').checked=true;$('dDate').value=fa(dstr(Date.now()));$('dSave').textContent='ثبت قرض';$('dCancel').hidden=true}
 const CARDS=['ملت','بلو','سپه','سایر'];
 const cardName=c=>c==='سایر'?'سایر کارت‌ها':'کارت '+c;
-let debts={},settings={},items={},budget=0,type='out',edit=null,store=null,auto=true;
+let people={},debts={},settings={},items={},budget=0,type='out',edit=null,store=null,auto=true;
 let {y,m}=jal(new Date());
 
 const group=v=>{v=en(String(v));const d=v.replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'٬');return (v.trim()[0]==='-'?'-':'')+fa(d)};
 function liveGroup(e){const i=e.target,digits=en(i.value.slice(0,i.selectionStart)).replace(/\D/g,'').length;i.value=group(i.value);
 let p=0,k=0;while(p<i.value.length&&k<digits)if(/[۰-۹]/.test(i.value[p++]))k++;i.setSelectionRange(p,p)}
 function toRial(all){const s=all.settings||{};if(s.unit==='rial')return all;const out={};
-for(const[id,v]of Object.entries(all))if(id!=='settings')out[id]={...v,amt:v.amt*10};
+for(const[id,v]of Object.entries(all))if(id!=='settings')out[id]=v.kind==='person'?v:{...v,amt:v.amt*10};
 const cards={};for(const[c,v]of Object.entries(s.cards||{}))cards[c]=v*10;
 out.settings={...s,unit:'rial',budget:(s.budget||0)*10,cards};return out}
 function setType(t){type=t;$('tOut').className=t==='out'?'on':'';$('tIn').className=t==='in'?'on':'';
@@ -222,18 +226,36 @@ const left=x=>x.amt-(x.pays||[]).reduce((s,p)=>s+p.amt,0);
 const day=v=>{const p=en(v).split(/[\/\-]/).map(Number),g=p.length===3&&greg(...p);return g?g.getTime():null};
 let person=null;
 const norm=n=>String(n).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
+let mEdit=null;
+function mReset(){mEdit=null;$('mName').value=$('mPhone').value='';$('mSave').textContent='افزودن عضو';$('mCancel').hidden=true}
+async function saveMember(){
+const name=norm($('mName').value),phone=$('mPhone').value.trim(),say=t=>$('mMsg').textContent=t,old=mEdit;
+if(!name)return say('نام عضو را وارد کنید.');
+if(!store)return;
+const taken=[...Object.values(people).map(p=>p.name),...Object.values(debts).map(d=>d.who)].some(n=>norm(n)===name);
+if(taken&&name!==old)return say('این نام قبلاً در دفتر هست.');
+$('mSave').disabled=true;
+const found=Object.entries(people).find(([,p])=>norm(p.name)===(old||name));
+let ok=await put(found?found[0]:'p'+Date.now()+Math.random().toString(36).slice(2,6),{kind:'person',name,phone});
+// با تغییر نام، قرض‌های او هم به نام جدید می‌روند
+if(ok&&old&&old!==name)for(const[id,d]of Object.entries(debts))if(norm(d.who)===old&&!await put(id,{...d,who:name})){ok=false;break}
+if(ok){mReset();say(old?'تغییر ذخیره شد.':'عضو اضافه شد.')}else say('ذخیره کامل نشد. دوباره بزنید.');
+$('mSave').disabled=false}
 function renderBook(){
 const map={};
 for(const[id,x]of Object.entries(debts))(map[norm(x.who)]||(map[norm(x.who)]=[])).push([id,x]);
+const info={};for(const[id,p]of Object.entries(people)){const n=norm(p.name);info[n]={id,...p};map[n]=map[n]||[]}
 if(person&&!map[person])person=null;
 $('people').replaceChildren(...Object.keys(map).map(n=>new Option(n)));
 const sumOf=(a,d)=>a.filter(([,x])=>x.dir===d).reduce((t,[,x])=>t+Math.max(0,left(x)),0);
 const label=n=>n>0?'بدهکارم: '+fmt(n):n<0?'طلبکارم: '+fmt(-n):'تسویه';
-$('pList').hidden=!!person;$('pBook').hidden=!person;$('dList').hidden=!person;
+$('mBox').hidden=!!person;$('pList').hidden=!!person;$('pBook').hidden=!person;$('dList').hidden=!person;
 $('pList').replaceChildren(...Object.entries(map).map(([n,a])=>{const net=sumOf(a,'owe')-sumOf(a,'lent'),li=el('li',''),d=el('div',''),open=el('button','دیدن حساب');
-d.append(el('b',n),el('small',fmt(a.length)+' بار قرض'),el('b',label(net),net>0?'out':net<0?'in':''));
-open.onclick=()=>{person=n;renderDebts()};li.append(d,open);return li}));
-if(!Object.keys(map).length)$('pList').append(el('li','هنوز طرف حسابی ندارید.'));
+const m=info[n];d.append(el('b',n),el('small',fmt(a.length)+' بار قرض'+(m&&m.phone?'، '+m.phone:'')),el('b',label(net),net>0?'out':net<0?'in':''));
+open.onclick=()=>{person=n;renderDebts()};li.append(d,open);
+const ed=el('button','ویرایش');ed.onclick=()=>{mEdit=n;$('mName').value=n;$('mPhone').value=m?m.phone:'';$('mSave').textContent='ذخیره تغییر';$('mCancel').hidden=false;$('mBox').scrollIntoView()};li.append(ed);
+if(m&&!a.length){const del=el('button','حذف');del.onclick=()=>{if(del.textContent==='حذف'){del.textContent='مطمئنید؟';setTimeout(()=>del.textContent='حذف',3000);return}if(mEdit===n)mReset();put(m.id,null)};li.append(del)}return li}));
+if(!Object.keys(map).length)$('pList').append(el('li','هنوز عضوی ندارید. اولین عضو را از کادر بالا اضافه کنید.'));
 if(!person)return;
 const a=map[person],back=el('button','همه‌ی طرف حساب‌ها'),add=el('button','قرض جدید با '+person,'main'),top=el('div','','row');
 back.onclick=()=>{person=null;renderDebts()};
@@ -316,7 +338,7 @@ async function put(id,val){
 try{await store(id,val);$('msg').textContent=val?'ذخیره شد':'حذف شد';return true}
 catch(e){$('msg').textContent='ذخیره نشد. اینترنت را بررسی کنید و دوباره بزنید.';return false}
 }
-function apply(all){settings=all.settings||{};budget=settings.budget||0;items={};debts={};for(const[id,v]of Object.entries(all))if(id!=='settings')(v.kind==='debt'?debts:items)[id]=v;if(document.activeElement!==$('bud'))$('bud').value=budget?group(budget):'';render()}
+function apply(all){settings=all.settings||{};budget=settings.budget||0;items={};debts={};people={};for(const[id,v]of Object.entries(all))if(id!=='settings')(v.kind==='debt'?debts:v.kind==='person'?people:items)[id]=v;if(document.activeElement!==$('bud'))$('bud').value=budget?group(budget):'';render()}
 function ready(text){$('status').textContent=text;$('save').disabled=$('budSave').disabled=$('setSave').disabled=$('dSave').disabled=false}
 
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -384,6 +406,7 @@ $('card').replaceChildren(new Option('کارت',''),...CARDS.map(c=>new Option(c
 $('setCard').replaceChildren(...CARDS.map(c=>new Option(cardName(c),c)));
 $('setSave').onclick=async()=>{const raw=$('setBal').value.trim(),v=num(raw),c=$('setCard').value;if(!raw||!Number.isFinite(v))return $('status').textContent='موجودی را به عدد وارد کنید.';
 if(await put('settings',{...settings,cards:{...settings.cards,[c]:v-net(c)}})){$('setBal').value='';$('status').textContent='موجودی '+cardName(c)+' ثبت شد.'}};
+$('mSave').onclick=saveMember;$('mCancel').onclick=mReset;
 bankSel($('dBank'));$('dCancel').onclick=dReset;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));go('home');
 $('dAmt').addEventListener('input',liveGroup);
@@ -433,7 +456,7 @@ try{let d=JSON.parse($('bkBox').value);if(!d||typeof d!=='object'||Array.isArray
 if(d.enc){d=await unseal(d,await derive($('bp').value,unb(d.s)))}
 await run(()=>write(d));apply(data);$('bkBox').value=$('bp').value='';say('بازیابی شد.')}catch(e){say('متن پشتیبان یا رمز آن درست نیست.')}};
 // با خروج از برنامه قفل می‌شود و اطلاعات از حافظه پاک می‌شود
-document.addEventListener('visibilitychange',()=>{if(!document.hidden||!key)return;queue.then(()=>{key=null;data={};person=null;apply({});reset();dReset();['bkBox','bp','p1','p2','q','copyBox'].forEach(i=>$(i).value='');render();showLock(true)})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||!key)return;queue.then(()=>{key=null;data={};person=null;mReset();apply({});reset();dReset();['bkBox','bp','p1','p2','q','copyBox'].forEach(i=>$(i).value='');render();showLock(true)})});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 setType('out');reset();render();init();
 </script>
